@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 
 local Library = {}
@@ -86,11 +87,176 @@ local function UpdateSliderValue(slider, value, min, max)
     end
 end
 
-function Library.CreateLib(title)
+function Library:CreateKeySystem()
+    local keyFrame = Instance.new("Frame")
+    keyFrame.Name = "KeySystem"
+    keyFrame.Parent = self.ScreenGui
+    keyFrame.BackgroundColor3 = Color3.fromRGB(11, 12, 14)
+    keyFrame.BackgroundTransparency = 0.3
+    keyFrame.BorderSizePixel = 0
+    keyFrame.Position = UDim2.new(0.5, -200, 0.5, -150)
+    keyFrame.Size = UDim2.new(0, 400, 0, 300)
+    keyFrame.ZIndex = 100
+    keyFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+    
+    local UICorner = Instance.new("UICorner")
+    UICorner.CornerRadius = UDim.new(0, 8)
+    UICorner.Parent = keyFrame
+    
+    local Title = Instance.new("TextLabel")
+    Title.Parent = keyFrame
+    Title.BackgroundTransparency = 1
+    Title.Position = UDim2.new(0, 0, 0, 20)
+    Title.Size = UDim2.new(1, 0, 0, 30)
+    Title.ZIndex = 101
+    Title.Font = Enum.Font.GothamBold
+    Title.Text = self.KeySettings.Title or "Key System"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextSize = 24
+    
+    local Subtitle = Instance.new("TextLabel")
+    Subtitle.Parent = keyFrame
+    Subtitle.BackgroundTransparency = 1
+    Subtitle.Position = UDim2.new(0, 0, 0, 60)
+    Subtitle.Size = UDim2.new(1, 0, 0, 20)
+    Subtitle.ZIndex = 101
+    Subtitle.Font = Enum.Font.Gotham
+    Subtitle.Text = self.KeySettings.Subtitle or "Enter Key"
+    Subtitle.TextColor3 = Color3.fromRGB(200, 200, 200)
+    Subtitle.TextSize = 16
+    
+    local Note = Instance.new("TextLabel")
+    Note.Parent = keyFrame
+    Note.BackgroundTransparency = 1
+    Note.Position = UDim2.new(0, 20, 0, 90)
+    Note.Size = UDim2.new(1, -40, 0, 40)
+    Note.ZIndex = 101
+    Note.Font = Enum.Font.Gotham
+    Note.Text = self.KeySettings.Note or "Enter your key below"
+    Note.TextColor3 = Color3.fromRGB(150, 150, 150)
+    Note.TextSize = 14
+    Note.TextWrapped = true
+    
+    local KeyInput = Instance.new("TextBox")
+    KeyInput.Parent = keyFrame
+    KeyInput.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+    KeyInput.BorderSizePixel = 0
+    KeyInput.Position = UDim2.new(0.5, -150, 0, 140)
+    KeyInput.Size = UDim2.new(0, 300, 0, 40)
+    KeyInput.ZIndex = 101
+    KeyInput.Font = Enum.Font.Gotham
+    KeyInput.PlaceholderText = "Enter Key"
+    KeyInput.Text = ""
+    KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+    KeyInput.TextSize = 16
+    
+    local UICorner2 = Instance.new("UICorner")
+    UICorner2.CornerRadius = UDim.new(0, 6)
+    UICorner2.Parent = KeyInput
+    
+    local SubmitButton = Instance.new("TextButton")
+    SubmitButton.Parent = keyFrame
+    SubmitButton.BackgroundColor3 = Color3.fromRGB(181, 79, 79)
+    SubmitButton.BorderSizePixel = 0
+    SubmitButton.Position = UDim2.new(0.5, -75, 0, 200)
+    SubmitButton.Size = UDim2.new(0, 150, 0, 40)
+    SubmitButton.ZIndex = 101
+    SubmitButton.Font = Enum.Font.GothamBold
+    SubmitButton.Text = "Submit"
+    SubmitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    SubmitButton.TextSize = 18
+    
+    local UICorner3 = Instance.new("UICorner")
+    UICorner3.CornerRadius = UDim.new(0, 6)
+    UICorner3.Parent = SubmitButton
+    
+    local ErrorLabel = Instance.new("TextLabel")
+    ErrorLabel.Parent = keyFrame
+    ErrorLabel.BackgroundTransparency = 1
+    ErrorLabel.Position = UDim2.new(0, 20, 0, 250)
+    ErrorLabel.Size = UDim2.new(1, -40, 0, 20)
+    ErrorLabel.ZIndex = 101
+    ErrorLabel.Font = Enum.Font.Gotham
+    ErrorLabel.Text = ""
+    ErrorLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+    ErrorLabel.TextSize = 14
+    ErrorLabel.Visible = false
+    
+    if self.KeySettings.SaveKey then
+        local success, saved = pcall(function()
+            return readfile(self.KeySettings.FileName .. ".txt")
+        end)
+        if success and saved then
+            KeyInput.Text = saved
+        end
+    end
+    
+    SubmitButton.MouseButton1Click:Connect(function()
+        local inputKey = KeyInput.Text
+        local isValid = false
+        
+        if self.KeySettings.GrabKeyFromSite and self.KeySettings.Key then
+            for _, key in ipairs(self.KeySettings.Key) do
+                local success, response = pcall(function()
+                    return game:HttpGet(key)
+                end)
+                if success and response == inputKey then
+                    isValid = true
+                    break
+                end
+            end
+        else
+            for _, key in ipairs(self.KeySettings.Key or {}) do
+                if inputKey == key then
+                    isValid = true
+                    break
+                end
+            end
+        end
+        
+        if isValid then
+            self.KeyVerified = true
+            if self.KeySettings.SaveKey then
+                pcall(function()
+                    writefile(self.KeySettings.FileName .. ".txt", inputKey)
+                end)
+            end
+            keyFrame:Destroy()
+            Library.CreateLib(self.WindowTitle, self.DiscordLink, {
+                KeySystem = self.KeySystemEnabled,
+                KeySettings = self.KeySettings,
+                ToggleKey = self.ToggleKey
+            })
+        else
+            ErrorLabel.Text = "Invalid Key!"
+            ErrorLabel.Visible = true
+            task.wait(2)
+            ErrorLabel.Visible = false
+        end
+    end)
+    
+    return self
+end
+
+function Library.CreateLib(title, discord, keySystemSettings)
     local self = setmetatable({}, Library)
     self.WindowTitle = title
+    self.DiscordLink = discord or "gg/jNpgshBMqz"
     self.Tabs = {}
     self.CurrentTab = nil
+    self.Visible = true
+    self.TabContents = {}
+    self.KeySystemEnabled = keySystemSettings and keySystemSettings.KeySystem or false
+    self.KeySettings = keySystemSettings and keySystemSettings.KeySettings or {}
+    self.KeyVerified = false
+    self.ToggleKey = keySystemSettings and keySystemSettings.ToggleKey or Enum.KeyCode.RightShift
+    
+    if self.KeySystemEnabled then
+        self:CreateKeySystem()
+        if not self.KeyVerified then
+            return self
+        end
+    end
     
     local pgui = player:WaitForChild("PlayerGui")
     local ScreenGui = Instance.new("ScreenGui")
@@ -168,6 +334,7 @@ function Library.CreateLib(title)
     ScriptIcon.Image = "rbxassetid://6034833298"
 
     local TitleLabel = Instance.new("TextLabel")
+    TitleLabel.Name = "TitleLabel"
     TitleLabel.Parent = ScriptInfo
     TitleLabel.BackgroundTransparency = 1
     TitleLabel.Position = UDim2.new(0, 40, 0, 0)
@@ -180,18 +347,19 @@ function Library.CreateLib(title)
     TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
     TitleLabel.TextYAlignment = Enum.TextYAlignment.Bottom
 
-    local InviteLink = Instance.new("TextLabel")
-    InviteLink.Parent = ScriptInfo
-    InviteLink.AnchorPoint = Vector2.new(0, 1)
-    InviteLink.BackgroundTransparency = 1
-    InviteLink.Position = UDim2.new(0, 40, 1, 0)
-    InviteLink.Size = UDim2.new(1, -45, 0, 18)
-    InviteLink.ZIndex = 6
-    InviteLink.Font = Enum.Font.Gotham
-    InviteLink.Text = "gg/jNpgshBMqz"
-    InviteLink.TextColor3 = Color3.fromRGB(161, 160, 165)
-    InviteLink.TextSize = 12
-    InviteLink.TextXAlignment = Enum.TextXAlignment.Left
+    local DiscordLabel = Instance.new("TextLabel")
+    DiscordLabel.Name = "DiscordLabel"
+    DiscordLabel.Parent = ScriptInfo
+    DiscordLabel.AnchorPoint = Vector2.new(0, 1)
+    DiscordLabel.BackgroundTransparency = 1
+    DiscordLabel.Position = UDim2.new(0, 40, 1, 0)
+    DiscordLabel.Size = UDim2.new(1, -45, 0, 18)
+    DiscordLabel.ZIndex = 6
+    DiscordLabel.Font = Enum.Font.Gotham
+    DiscordLabel.Text = self.DiscordLink
+    DiscordLabel.TextColor3 = Color3.fromRGB(161, 160, 165)
+    DiscordLabel.TextSize = 12
+    DiscordLabel.TextXAlignment = Enum.TextXAlignment.Left
 
     local UserInfo = Instance.new("Frame")
     UserInfo.Parent = LeftRow
@@ -277,30 +445,115 @@ function Library.CreateLib(title)
     TabPadding.PaddingLeft = UDim.new(0, 11)
     TabPadding.PaddingTop = UDim.new(0, 10)
 
-    local ContentArea = Instance.new("Frame")
-    ContentArea.Name = "ContentArea"
-    ContentArea.Parent = Main
-    ContentArea.BackgroundTransparency = 1
-    ContentArea.Position = UDim2.new(0, 150, 0, 0)
-    ContentArea.Size = UDim2.new(1, -150, 1, 0)
-    ContentArea.ZIndex = 5
+    local TabContainer = Instance.new("Frame")
+    TabContainer.Name = "TabContainer"
+    TabContainer.Parent = Main
+    TabContainer.BackgroundTransparency = 1
+    TabContainer.Position = UDim2.new(0, 150, 0, 0)
+    TabContainer.Size = UDim2.new(1, -150, 1, 0)
+    TabContainer.ZIndex = 5
 
     Draggify(Background, Header)
     
     UserInputService.InputBegan:Connect(function(input, gameProcessed)
         if gameProcessed then return end
-        if input.KeyCode == Enum.KeyCode.RightControl then
-            Background.Visible = not Background.Visible
+        if input.KeyCode == self.ToggleKey then
+            self:SetVisibility(not self.Visible)
         end
     end)
 
     self.ScreenGui = ScreenGui
     self.Background = Background
-    self.ContentArea = ContentArea
+    self.TabContainer = TabContainer
     self.TabHolder = TabHolder
     
-    function self:NewTab(tabName)
+    function self:SetVisibility(state)
+        self.Visible = state
+        Background.Visible = state
+    end
+    
+    function self:IsVisible()
+        return self.Visible
+    end
+    
+    function self:Destroy()
+        ScreenGui:Destroy()
+    end
+    
+    function self:Notify(data)
+        local notificationFrame = Instance.new("Frame")
+        notificationFrame.Name = "Notification"
+        notificationFrame.Parent = ScreenGui
+        notificationFrame.AnchorPoint = Vector2.new(1, 0)
+        notificationFrame.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
+        notificationFrame.BorderSizePixel = 0
+        notificationFrame.Position = UDim2.new(1, -20, 0, 20)
+        notificationFrame.Size = UDim2.new(0, 300, 0, 80)
+        notificationFrame.ZIndex = 100
+        
+        local UICorner = Instance.new("UICorner")
+        UICorner.CornerRadius = UDim.new(0, 8)
+        UICorner.Parent = notificationFrame
+        
+        local UIPadding = Instance.new("UIPadding")
+        UIPadding.Parent = notificationFrame
+        UIPadding.PaddingLeft = UDim.new(0, 15)
+        UIPadding.PaddingRight = UDim.new(0, 15)
+        UIPadding.PaddingTop = UDim.new(0, 10)
+        UIPadding.PaddingBottom = UDim.new(0, 10)
+        
+        local UIListLayout = Instance.new("UIListLayout")
+        UIListLayout.Parent = notificationFrame
+        UIListLayout.Padding = UDim.new(0, 5)
+        UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        
+        if data.Image then
+            local ImageLabel = Instance.new("ImageLabel")
+            ImageLabel.Parent = notificationFrame
+            ImageLabel.BackgroundTransparency = 1
+            ImageLabel.Size = UDim2.new(0, 40, 0, 40)
+            ImageLabel.Image = "rbxassetid://" .. data.Image
+            ImageLabel.ZIndex = 101
+        end
+        
+        local TitleLabel = Instance.new("TextLabel")
+        TitleLabel.Parent = notificationFrame
+        TitleLabel.BackgroundTransparency = 1
+        TitleLabel.Size = UDim2.new(1, 0, 0, 20)
+        TitleLabel.ZIndex = 101
+        TitleLabel.Font = Enum.Font.GothamBold
+        TitleLabel.Text = data.Title or "Notification"
+        TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        TitleLabel.TextSize = 16
+        TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        
+        local ContentLabel = Instance.new("TextLabel")
+        ContentLabel.Parent = notificationFrame
+        ContentLabel.BackgroundTransparency = 1
+        ContentLabel.Size = UDim2.new(1, 0, 0, 40)
+        ContentLabel.ZIndex = 101
+        ContentLabel.Font = Enum.Font.Gotham
+        ContentLabel.Text = data.Content or ""
+        ContentLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+        ContentLabel.TextSize = 14
+        ContentLabel.TextXAlignment = Enum.TextXAlignment.Left
+        ContentLabel.TextYAlignment = Enum.TextYAlignment.Top
+        ContentLabel.TextWrapped = true
+        
+        task.spawn(function()
+            task.wait(data.Duration or 5)
+            TweenService:Create(notificationFrame, TweenInfo.new(0.3), {
+                Position = UDim2.new(1, 20, 0, 20),
+                BackgroundTransparency = 1
+            }):Play()
+            task.wait(0.3)
+            notificationFrame:Destroy()
+        end)
+    end
+    
+    function self:NewTab(tabName, icon)
         local tab = {}
+        tab.Name = tabName
         
         local TabFrame = Instance.new("Frame")
         TabFrame.Name = "Tab_" .. tabName
@@ -327,6 +580,17 @@ function Library.CreateLib(title)
         HCorner.CornerRadius = UDim.new(1, 0)
         HCorner.Parent = Highlight
         
+        local TabIcon = Instance.new("ImageLabel")
+        TabIcon.Name = "TabIcon"
+        TabIcon.Parent = TabFrame
+        TabIcon.AnchorPoint = Vector2.new(0, 0.5)
+        TabIcon.BackgroundTransparency = 1
+        TabIcon.Position = UDim2.new(0, 20, 0.5, 0)
+        TabIcon.Size = UDim2.new(0, 16, 0, 16)
+        TabIcon.ZIndex = 16
+        TabIcon.Image = icon or "rbxassetid://6034833298"
+        TabIcon.ImageColor3 = (#self.Tabs == 0) and Color3.fromRGB(248, 91, 91) or Color3.fromRGB(170,170,170)
+        
         local Title = Instance.new("TextLabel")
         Title.Name = "TabTitle"
         Title.Parent = TabFrame
@@ -348,28 +612,32 @@ function Library.CreateLib(title)
         Button.ZIndex = 20
         Button.Text = ""
         
-        local Page = Instance.new("ScrollingFrame")
-        Page.Name = tabName .. "Page"
-        Page.Parent = self.ContentArea
-        Page.BackgroundTransparency = 1
-        Page.Size = UDim2.new(1, 0, 1, 0)
-        Page.ScrollBarThickness = 0
-        Page.Visible = (#self.Tabs == 0)
-        Page.CanvasSize = UDim2.new(0, 0, 0, 0)
+        local ContentFrame = Instance.new("ScrollingFrame")
+        ContentFrame.Name = "Content_" .. tabName
+        ContentFrame.Parent = self.TabContainer
+        ContentFrame.BackgroundTransparency = 1
+        ContentFrame.Size = UDim2.new(1, 0, 1, 0)
+        ContentFrame.ScrollBarThickness = 4
+        ContentFrame.Visible = (#self.Tabs == 0)
+        ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+        ContentFrame.ZIndex = 5
         
-        local PageLayout = Instance.new("UIListLayout")
-        PageLayout.Parent = Page
-        PageLayout.Padding = UDim.new(0, 10)
-        PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        local ContentLayout = Instance.new("UIListLayout")
+        ContentLayout.Parent = ContentFrame
+        ContentLayout.Padding = UDim.new(0, 10)
+        ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
         
-        local PagePadding = Instance.new("UIPadding")
-        PagePadding.Parent = Page
-        PagePadding.PaddingLeft = UDim.new(0, 8)
-        PagePadding.PaddingTop = UDim.new(0, 11)
+        local ContentPadding = Instance.new("UIPadding")
+        ContentPadding.Parent = ContentFrame
+        ContentPadding.PaddingLeft = UDim.new(0, 8)
+        ContentPadding.PaddingRight = UDim.new(0, 8)
+        ContentPadding.PaddingTop = UDim.new(0, 11)
         
-        PageLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-            Page.CanvasSize = UDim2.new(0, 0, 0, PageLayout.AbsoluteContentSize.Y)
+        ContentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            ContentFrame.CanvasSize = UDim2.new(0, 0, 0, ContentLayout.AbsoluteContentSize.Y + 20)
         end)
+        
+        self.TabContents[tabName] = ContentFrame
         
         Button.MouseButton1Click:Connect(function()
             if self.CurrentTab == TabFrame then return end
@@ -377,15 +645,20 @@ function Library.CreateLib(title)
             if self.CurrentTab then
                 self.CurrentTab.BackgroundTransparency = 1
                 self.CurrentTab.Highlight.BackgroundTransparency = 1
+                self.CurrentTab.TabIcon.ImageColor3 = Color3.fromRGB(170,170,170)
                 self.CurrentTab.TabTitle.TextColor3 = Color3.fromRGB(170,170,170)
-                self.ContentArea:FindFirstChild(self.CurrentTab.Name:gsub("Tab_", "") .. "Page").Visible = false
+                
+                local oldTabName = self.CurrentTab.Name:gsub("Tab_", "")
+                self.TabContents[oldTabName].Visible = false
             end
             
             self.CurrentTab = TabFrame
             TabFrame.BackgroundTransparency = 0
             Highlight.BackgroundTransparency = 0
+            TabIcon.ImageColor3 = Color3.fromRGB(248, 91, 91)
             Title.TextColor3 = Color3.new(1,1,1)
-            Page.Visible = true
+            
+            ContentFrame.Visible = true
         end)
         
         if #self.Tabs == 0 then
@@ -394,36 +667,302 @@ function Library.CreateLib(title)
         
         table.insert(self.Tabs, tab)
         
+        function tab:CreateSection(sectionName)
+            local sectionFrame = Instance.new("Frame")
+            sectionFrame.Name = "Section_" .. sectionName
+            sectionFrame.Parent = ContentFrame
+            sectionFrame.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
+            sectionFrame.BorderSizePixel = 0
+            sectionFrame.Size = UDim2.new(1, 0, 0, 40)
+            sectionFrame.ZIndex = 16
+            
+            local UICorner = Instance.new("UICorner")
+            UICorner.CornerRadius = UDim.new(0, 4)
+            UICorner.Parent = sectionFrame
+            
+            local UIPadding = Instance.new("UIPadding")
+            UIPadding.Parent = sectionFrame
+            UIPadding.PaddingLeft = UDim.new(0, 15)
+            UIPadding.PaddingRight = UDim.new(0, 15)
+            UIPadding.PaddingTop = UDim.new(0, 10)
+            UIPadding.PaddingBottom = UDim.new(0, 10)
+            
+            local SectionTitle = Instance.new("TextLabel")
+            SectionTitle.Parent = sectionFrame
+            SectionTitle.BackgroundTransparency = 1
+            SectionTitle.Size = UDim2.new(1, 0, 1, 0)
+            SectionTitle.ZIndex = 17
+            SectionTitle.Font = Enum.Font.GothamBold
+            SectionTitle.Text = sectionName
+            SectionTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+            SectionTitle.TextSize = 16
+            SectionTitle.TextXAlignment = Enum.TextXAlignment.Left
+            
+            return sectionFrame
+        end
+        
+        function tab:CreateDivider()
+            local dividerFrame = Instance.new("Frame")
+            dividerFrame.Name = "Divider"
+            dividerFrame.Parent = ContentFrame
+            dividerFrame.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+            dividerFrame.BorderSizePixel = 0
+            dividerFrame.Size = UDim2.new(1, 0, 0, 1)
+            dividerFrame.ZIndex = 16
+            
+            return dividerFrame
+        end
+        
+        function tab:CreateInput(options)
+            local settingKey = options.Flag or options.Name:gsub("%s+", "_")
+            self[settingKey] = options.CurrentValue or ""
+            
+            local InputFrame = Instance.new("Frame")
+            InputFrame.Name = "Input_" .. options.Name
+            InputFrame.Parent = ContentFrame
+            InputFrame.BackgroundTransparency = 1
+            InputFrame.Size = UDim2.new(1, 0, 0, 40)
+            InputFrame.ZIndex = 16
+            
+            local Section = Instance.new("Frame")
+            Section.Parent = InputFrame
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
+            Section.BorderSizePixel = 0
+            Section.Size = UDim2.new(1, 0, 1, 0)
+            Section.ZIndex = 16
+            
+            local UICorner = Instance.new("UICorner")
+            UICorner.CornerRadius = UDim.new(0, 4)
+            UICorner.Parent = Section
+            
+            local UIPadding = Instance.new("UIPadding")
+            UIPadding.Parent = Section
+            UIPadding.PaddingBottom = UDim.new(0, 5)
+            UIPadding.PaddingLeft = UDim.new(0, 15)
+            UIPadding.PaddingRight = UDim.new(0, 15)
+            UIPadding.PaddingTop = UDim.new(0, 5)
+            
+            local UIListLayout = Instance.new("UIListLayout")
+            UIListLayout.Parent = Section
+            UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            UIListLayout.Padding = UDim.new(0, 2)
+            
+            local InputContainer = Instance.new("Frame")
+            InputContainer.Name = "Input_" .. options.Name
+            InputContainer.Parent = Section
+            InputContainer.BackgroundTransparency = 1
+            InputContainer.Size = UDim2.new(1, 0, 0, 25)
+            InputContainer.ZIndex = 26
+            
+            local TextLabel = Instance.new("TextLabel")
+            TextLabel.Parent = InputContainer
+            TextLabel.BackgroundTransparency = 1
+            TextLabel.Size = UDim2.new(0, 140, 1, 0)
+            TextLabel.ZIndex = 27
+            TextLabel.Font = Enum.Font.Gotham
+            TextLabel.Text = options.Name
+            TextLabel.TextColor3 = Color3.fromRGB(156, 156, 156)
+            TextLabel.TextSize = 15
+            TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+            
+            local InputBox = Instance.new("TextBox")
+            InputBox.Name = "InputBox"
+            InputBox.Parent = InputContainer
+            InputBox.AnchorPoint = Vector2.new(1, 0)
+            InputBox.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+            InputBox.BackgroundTransparency = 0
+            InputBox.BorderSizePixel = 0
+            InputBox.Position = UDim2.new(1, 0, 0, 0)
+            InputBox.Size = UDim2.new(0.5, 0, 1, 0)
+            InputBox.ZIndex = 28
+            InputBox.Font = Enum.Font.Gotham
+            InputBox.Text = options.CurrentValue or ""
+            InputBox.PlaceholderText = options.PlaceholderText or ""
+            InputBox.TextColor3 = Color3.fromRGB(200, 200, 200)
+            InputBox.TextSize = 14
+            InputBox.ClearTextOnFocus = options.RemoveTextAfterFocusLost or false
+            
+            local UICorner_2 = Instance.new("UICorner")
+            UICorner_2.CornerRadius = UDim.new(0, 4)
+            UICorner_2.Parent = InputBox
+            
+            InputBox.FocusLost:Connect(function(enterPressed)
+                self[settingKey] = InputBox.Text
+                if options.Callback then
+                    options.Callback(InputBox.Text)
+                end
+            end)
+        end
+        
+        function tab:CreateKeybind(options)
+            local settingKey = options.Flag or options.Name:gsub("%s+", "_")
+            self[settingKey] = options.CurrentKeybind or "Q"
+            self[settingKey .. "_Pressed"] = false
+            
+            local KeybindFrame = Instance.new("Frame")
+            KeybindFrame.Name = "Keybind_" .. options.Name
+            KeybindFrame.Parent = ContentFrame
+            KeybindFrame.BackgroundTransparency = 1
+            KeybindFrame.Size = UDim2.new(1, 0, 0, 40)
+            KeybindFrame.ZIndex = 16
+            
+            local Section = Instance.new("Frame")
+            Section.Parent = KeybindFrame
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
+            Section.BorderSizePixel = 0
+            Section.Size = UDim2.new(1, 0, 1, 0)
+            Section.ZIndex = 16
+            
+            local UICorner = Instance.new("UICorner")
+            UICorner.CornerRadius = UDim.new(0, 4)
+            UICorner.Parent = Section
+            
+            local UIPadding = Instance.new("UIPadding")
+            UIPadding.Parent = Section
+            UIPadding.PaddingBottom = UDim.new(0, 5)
+            UIPadding.PaddingLeft = UDim.new(0, 15)
+            UIPadding.PaddingRight = UDim.new(0, 15)
+            UIPadding.PaddingTop = UDim.new(0, 5)
+            
+            local UIListLayout = Instance.new("UIListLayout")
+            UIListLayout.Parent = Section
+            UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            UIListLayout.Padding = UDim.new(0, 2)
+            
+            local KeybindContainer = Instance.new("Frame")
+            KeybindContainer.Name = "Keybind_" .. options.Name
+            KeybindContainer.Parent = Section
+            KeybindContainer.BackgroundTransparency = 1
+            KeybindContainer.Size = UDim2.new(1, 0, 0, 25)
+            KeybindContainer.ZIndex = 26
+            
+            local TextLabel = Instance.new("TextLabel")
+            TextLabel.Parent = KeybindContainer
+            TextLabel.BackgroundTransparency = 1
+            TextLabel.Size = UDim2.new(0, 140, 1, 0)
+            TextLabel.ZIndex = 27
+            TextLabel.Font = Enum.Font.Gotham
+            TextLabel.Text = options.Name
+            TextLabel.TextColor3 = Color3.fromRGB(156, 156, 156)
+            TextLabel.TextSize = 15
+            TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+            
+            local KeybindButton = Instance.new("TextButton")
+            KeybindButton.Name = "KeybindButton"
+            KeybindButton.Parent = KeybindContainer
+            KeybindButton.AnchorPoint = Vector2.new(1, 0)
+            KeybindButton.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+            KeybindButton.BackgroundTransparency = 0
+            KeybindButton.BorderSizePixel = 0
+            KeybindButton.Position = UDim2.new(1, 0, 0, 0)
+            KeybindButton.Size = UDim2.new(0.3, 0, 1, 0)
+            KeybindButton.ZIndex = 28
+            KeybindButton.Font = Enum.Font.Gotham
+            KeybindButton.Text = self[settingKey]
+            KeybindButton.TextColor3 = Color3.fromRGB(200, 200, 200)
+            KeybindButton.TextSize = 14
+            
+            local UICorner_2 = Instance.new("UICorner")
+            UICorner_2.CornerRadius = UDim.new(0, 4)
+            UICorner_2.Parent = KeybindButton
+            
+            local listening = false
+            
+            local function updateKeybind(key)
+                local keyName = tostring(key):gsub("Enum.KeyCode.", "")
+                self[settingKey] = keyName
+                KeybindButton.Text = keyName
+                listening = false
+            end
+            
+            KeybindButton.MouseButton1Click:Connect(function()
+                if not listening then
+                    listening = true
+                    KeybindButton.Text = "..."
+                    
+                    local connection
+                    connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+                        if gameProcessed then return end
+                        
+                        if input.UserInputType == Enum.UserInputType.Keyboard then
+                            updateKeybind(input.KeyCode)
+                            connection:Disconnect()
+                        elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+                            updateKeybind("MouseButton1")
+                            connection:Disconnect()
+                        elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+                            updateKeybind("MouseButton2")
+                            connection:Disconnect()
+                        end
+                    end)
+                end
+            end)
+            
+            local keyConnection
+            keyConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+                if gameProcessed then return end
+                
+                local keyName = tostring(input.KeyCode):gsub("Enum.KeyCode.", "")
+                if keyName == self[settingKey] then
+                    if options.HoldToInteract then
+                        self[settingKey .. "_Pressed"] = true
+                        if options.Callback then
+                            options.Callback(true)
+                        end
+                    else
+                        if options.Callback then
+                            options.Callback(true)
+                        end
+                    end
+                end
+            end)
+            
+            if options.HoldToInteract then
+                UserInputService.InputEnded:Connect(function(input, gameProcessed)
+                    if gameProcessed then return end
+                    
+                    local keyName = tostring(input.KeyCode):gsub("Enum.KeyCode.", "")
+                    if keyName == self[settingKey] then
+                        self[settingKey .. "_Pressed"] = false
+                        if options.Callback then
+                            options.Callback(false)
+                        end
+                    end
+                end)
+            end
+            
+            KeybindFrame.Destroying:Connect(function()
+                if keyConnection then
+                    keyConnection:Disconnect()
+                end
+            end)
+        end
+        
         function tab:NewButton(text, info, callback)
             local ButtonFrame = Instance.new("Frame")
             ButtonFrame.Name = "Button_" .. text
-            ButtonFrame.Parent = Page
+            ButtonFrame.Parent = ContentFrame
             ButtonFrame.BackgroundTransparency = 1
             ButtonFrame.Size = UDim2.new(1, 0, 0, 40)
             ButtonFrame.ZIndex = 16
             
             local Section = Instance.new("Frame")
             Section.Parent = ButtonFrame
-            Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
             Section.BorderSizePixel = 0
-            Section.Size = UDim2.new(0, 230, 0, 40)
+            Section.Size = UDim2.new(1, 0, 1, 0)
             Section.ZIndex = 16
-            
-            local UIGradient = Instance.new("UIGradient")
-            UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(14, 16, 17)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(14, 16, 17))}
-            UIGradient.Rotation = 90
-            UIGradient.Parent = Section
             
             local UICorner = Instance.new("UICorner")
             UICorner.CornerRadius = UDim.new(0, 4)
             UICorner.Parent = Section
             
-            local UIPadding_2 = Instance.new("UIPadding")
-            UIPadding_2.Parent = Section
-            UIPadding_2.PaddingBottom = UDim.new(0, 5)
-            UIPadding_2.PaddingLeft = UDim.new(0, 15)
-            UIPadding_2.PaddingRight = UDim.new(0, 15)
-            UIPadding_2.PaddingTop = UDim.new(0, 5)
+            local UIPadding = Instance.new("UIPadding")
+            UIPadding.Parent = Section
+            UIPadding.PaddingBottom = UDim.new(0, 5)
+            UIPadding.PaddingLeft = UDim.new(0, 15)
+            UIPadding.PaddingRight = UDim.new(0, 15)
+            UIPadding.PaddingTop = UDim.new(0, 5)
             
             local Button = Instance.new("TextButton")
             Button.Parent = Section
@@ -465,22 +1004,17 @@ function Library.CreateLib(title)
             
             local ToggleFrame = Instance.new("Frame")
             ToggleFrame.Name = "Toggle_" .. text
-            ToggleFrame.Parent = Page
+            ToggleFrame.Parent = ContentFrame
             ToggleFrame.BackgroundTransparency = 1
-            ToggleFrame.Size = UDim2.new(0, 230, 0, 40)
+            ToggleFrame.Size = UDim2.new(1, 0, 0, 40)
             ToggleFrame.ZIndex = 16
             
             local Section = Instance.new("Frame")
             Section.Parent = ToggleFrame
-            Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
             Section.BorderSizePixel = 0
             Section.Size = UDim2.new(1, 0, 1, 0)
             Section.ZIndex = 16
-            
-            local UIGradient = Instance.new("UIGradient")
-            UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(14, 16, 17)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(14, 16, 17))}
-            UIGradient.Rotation = 90
-            UIGradient.Parent = Section
             
             local UICorner = Instance.new("UICorner")
             UICorner.CornerRadius = UDim.new(0, 4)
@@ -565,22 +1099,17 @@ function Library.CreateLib(title)
             
             local SliderFrame = Instance.new("Frame")
             SliderFrame.Name = "Slider_" .. text
-            SliderFrame.Parent = Page
+            SliderFrame.Parent = ContentFrame
             SliderFrame.BackgroundTransparency = 1
-            SliderFrame.Size = UDim2.new(0, 230, 0, 70)
+            SliderFrame.Size = UDim2.new(1, 0, 0, 70)
             SliderFrame.ZIndex = 16
             
             local Section = Instance.new("Frame")
             Section.Parent = SliderFrame
-            Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
             Section.BorderSizePixel = 0
             Section.Size = UDim2.new(1, 0, 1, 0)
             Section.ZIndex = 16
-            
-            local UIGradient = Instance.new("UIGradient")
-            UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(14, 16, 17)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(14, 16, 17))}
-            UIGradient.Rotation = 90
-            UIGradient.Parent = Section
             
             local UICorner = Instance.new("UICorner")
             UICorner.CornerRadius = UDim.new(0, 4)
@@ -645,6 +1174,10 @@ function Library.CreateLib(title)
             SliderTrack.Size = UDim2.new(1, 0, 0, 4)
             SliderTrack.ZIndex = 25
             
+            local UICorner_ST = Instance.new("UICorner")
+            UICorner_ST.CornerRadius = UDim.new(1, 0)
+            UICorner_ST.Parent = SliderTrack
+            
             local SliderFill = Instance.new("Frame")
             SliderFill.Name = "SliderFill"
             SliderFill.Parent = SliderTrack
@@ -657,9 +1190,9 @@ function Library.CreateLib(title)
             UIGradient_2.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(100, 36, 36)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(181, 79, 79))}
             UIGradient_2.Parent = SliderFill
             
-            local UICorner_2 = Instance.new("UICorner")
-            UICorner_2.CornerRadius = UDim.new(1, 0)
-            UICorner_2.Parent = SliderFill
+            local UICorner_SF = Instance.new("UICorner")
+            UICorner_SF.CornerRadius = UDim.new(1, 0)
+            UICorner_SF.Parent = SliderFill
             
             local SliderHandle = Instance.new("Frame")
             SliderHandle.Name = "SliderHandle"
@@ -671,13 +1204,9 @@ function Library.CreateLib(title)
             SliderHandle.Size = UDim2.new(0, 3, 0, 8)
             SliderHandle.ZIndex = 30
             
-            local UICorner_3 = Instance.new("UICorner")
-            UICorner_3.CornerRadius = UDim.new(1, 0)
-            UICorner_3.Parent = SliderHandle
-            
-            local UICorner_4 = Instance.new("UICorner")
-            UICorner_4.CornerRadius = UDim.new(1, 0)
-            UICorner_4.Parent = SliderTrack
+            local UICorner_SH = Instance.new("UICorner")
+            UICorner_SH.CornerRadius = UDim.new(1, 0)
+            UICorner_SH.Parent = SliderHandle
             
             local HitArea = Instance.new("Frame")
             HitArea.Name = "HitArea"
@@ -745,22 +1274,17 @@ function Library.CreateLib(title)
         function tab:NewDropdown(text, info, options, callback)
             local DropdownFrame = Instance.new("Frame")
             DropdownFrame.Name = "Dropdown_" .. text
-            DropdownFrame.Parent = Page
+            DropdownFrame.Parent = ContentFrame
             DropdownFrame.BackgroundTransparency = 1
-            DropdownFrame.Size = UDim2.new(0, 230, 0, 80)
+            DropdownFrame.Size = UDim2.new(1, 0, 0, 80)
             DropdownFrame.ZIndex = 16
             
             local Section = Instance.new("Frame")
             Section.Parent = DropdownFrame
-            Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
             Section.BorderSizePixel = 0
             Section.Size = UDim2.new(1, 0, 1, 0)
             Section.ZIndex = 16
-            
-            local UIGradient = Instance.new("UIGradient")
-            UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(14, 16, 17)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(14, 16, 17))}
-            UIGradient.Rotation = 90
-            UIGradient.Parent = Section
             
             local UICorner = Instance.new("UICorner")
             UICorner.CornerRadius = UDim.new(0, 4)
@@ -949,22 +1473,17 @@ function Library.CreateLib(title)
             
             local ColorFrame = Instance.new("Frame")
             ColorFrame.Name = "ColorPicker_" .. text
-            ColorFrame.Parent = Page
+            ColorFrame.Parent = ContentFrame
             ColorFrame.BackgroundTransparency = 1
-            ColorFrame.Size = UDim2.new(0, 230, 0, 40)
+            ColorFrame.Size = UDim2.new(1, 0, 0, 40)
             ColorFrame.ZIndex = 16
             
             local Section = Instance.new("Frame")
             Section.Parent = ColorFrame
-            Section.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            Section.BackgroundColor3 = Color3.fromRGB(14, 16, 17)
             Section.BorderSizePixel = 0
             Section.Size = UDim2.new(1, 0, 1, 0)
             Section.ZIndex = 16
-            
-            local UIGradient = Instance.new("UIGradient")
-            UIGradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0.00, Color3.fromRGB(14, 16, 17)), ColorSequenceKeypoint.new(1.00, Color3.fromRGB(14, 16, 17))}
-            UIGradient.Rotation = 90
-            UIGradient.Parent = Section
             
             local UICorner = Instance.new("UICorner")
             UICorner.CornerRadius = UDim.new(0, 4)
